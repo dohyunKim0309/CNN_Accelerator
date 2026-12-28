@@ -1,9 +1,16 @@
 # CNN Accelerator
 
+**Summary (English).** An INT8 CNN inference accelerator on an Arty A7-100T FPGA. The direct version
+runs 10,000 MNIST images in about 98 ms at 200 MHz, measured on the board. Its predictions match the
+PyTorch INT8 reference on all 10,000 images. The reference model itself classifies 93.5% of these images
+correctly (the first 10,000 images of the MNIST training split). A complex Winograd F(4,3) version meets
+timing and is bit-exact in simulation on 100 images, but has not been measured on the board.
+Three-person course project; Dohyun Kim led the architecture and implementation.
+
 > Arty A7-100T FPGA 보드 위에서 동작하는 MNIST CNN 추론 가속기.
 > Conv1 → Conv2 → MaxPool → FC 파이프라인을 INT8 데이터패스로 구현한다.
-> Direct baseline 은 200MHz 로 timing closure 하여 MNIST 1만 장을 **10,000/10,000 정확도, 약 98ms**
-> 에 보드 실측 완료했다. 추가로 Conv2 complex Winograd F(4,3) + DSP48E1 SIMD packing 가속 버전을
+> Direct baseline 은 200MHz 로 timing closure 하여 MNIST 1만 장을 **약 98ms** 에 처리하며,
+> **PyTorch INT8 기준 모델과 10,000장 모두 예측이 일치**함을 보드 실측으로 확인했다. 추가로 Conv2 complex Winograd F(4,3) + DSP48E1 SIMD packing 가속 버전을
 > 설계해 시뮬레이션 bit-exact 검증과 두 동작점(171.42 / 200MHz) timing closure 를 마쳤다
 > (보드 실측은 제출 마감 이후 확정되어 latency 는 추정).
 
@@ -54,7 +61,7 @@ Output Logit (10) → argmax
 
 - **Direct baseline — 보드 실측 완료**
   - 200MHz timing closure (WNS **+0.011 ns** @ slow corner)
-  - MNIST 10,000장 정확도 **10,000 / 10,000**
+  - 기준 모델과 예측 일치 **10,000 / 10,000** (모델 자체 정확도 93.5%, MNIST 학습 세트 앞 10,000장 기준)
   - end-to-end latency **약 98 ms** (순차 baseline 1,197 ms 대비 누적 **12.2×**, 전 단계 보드 실측)
   - DSP **226 / 240 (94%)** = Conv2 192 + Conv1 18 + FC 16
 - **Winograd 버전 — 시뮬레이션 검증 + timing closure 완료, 보드 실측 미수행**
@@ -87,7 +94,7 @@ Output Logit (10) → argmax
 - FC: `16 DSP` → 합계 **226 / 240 DSP (94%)**
 - 채널별 line buffer + window register 로 streaming 처리
 - 200MHz post-implementation timing closure (WNS +0.011 ns) 및 보드 검증 완료
-- baseline 실측: **200MHz, MNIST 10,000장 약 98 ms, 10,000/10,000**
+- baseline 실측: **200MHz, MNIST 10,000장 약 98 ms, 기준 모델과 예측 일치 10,000/10,000**
 
 ### Phase 2 — Winograd Conv2 가속 (설계·검증·timing closure 완료, 보드 실측 미수행)
 
